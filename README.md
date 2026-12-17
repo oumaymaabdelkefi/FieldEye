@@ -24,7 +24,9 @@ The folder must contain `train/`, `val/` and `test/`. Set `PHENOBENCH_ROOT` if i
 | `03_segformer_reference.ipynb` | Pretrained reference: SegFormer-B0 fine-tuned on the same data |
 | `04_ablations.ipynb` | Ablation study: retrains the hybrid model with one component removed (Dice term, class weights, augmentation, Transformer) |
 | `model.py` | Definition of the hybrid model, used by the demo |
-| `app.py` | Gradio demo: upload a field image, get the mask and the weed coverage |
+| `app.py` | Demo server: the FieldEye page, its small JSON API, and the plain Gradio interface at `/gradio` |
+| `run_demo.command` | macOS launcher for the demo: double-click to install and start it |
+| `ui/index.html` | The FieldEye page: upload or pick a sample, swipe between photo and detection, coverage report |
 | `examples/` | Three PhenoBench validation images (early, mid and late growth stage) offered as examples in the demo |
 | `outputs/` | Results of the runs: metrics (`*_results.json`), curves, confusion matrices, comparison and ablation tables and figures |
 | `FieldEye_Deliverable2_Report.pdf` | Deliverable 2 report: problem, dataset, preprocessing, baseline |
@@ -69,13 +71,16 @@ Use a GPU (about 1 hour per 20-epoch run on a T4). Outputs are written to `outpu
 - **Ablation notebook:** choose the runs in the `RUNS` list of the first code cell, then run all. A run whose results already exist in `outputs/` is skipped; a run that diverges is stopped and flagged in the table.
 
 ## Demo
+On a Mac, double-click `run_demo.command`. The first run creates a private Python environment in `.venv` and installs what the demo needs (a few minutes); later runs start in seconds and open the page in the browser.
+
+By hand, on any system:
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install torch gradio pillow numpy
+pip install torch gradio pillow numpy fastapi uvicorn python-multipart
 CKPT=outputs/hybrid_best.pt python app.py
 ```
-On an Intel Mac, install PyTorch with `pip install "torch==2.2.2" "numpy<2" gradio pillow` (newer PyTorch versions have no Intel macOS build).
+On an Intel Mac use `"torch==2.2.2" "numpy<2"` (newer PyTorch versions have no Intel macOS build) with Python 3.9 to 3.12; with Python 3.9 also add `"gradio<5" "huggingface_hub<1" "pydantic<2.11"`.
 
-The demo needs the trained checkpoint `hybrid_best.pt` (not in the repository) in `outputs/`. Open the local address printed by Gradio (http://127.0.0.1:7860), upload a top-down field image or click one of the examples, and the app returns the segmentation mask, an overlay and the share of soil, crop and weed pixels. It runs on CPU (a few seconds per 1024 x 1024 image). Set `SHARE=1` to get a temporary public link, for example when running from Colab.
+The demo needs the trained checkpoint `hybrid_best.pt` (not in the repository) in `outputs/`. Open http://127.0.0.1:7860, drop a top-down field photo or click one of the sample plots, and press "Detect weeds". The page shows the detection over the photo with a handle to swipe between the two, and a field report with the share of weed, sugar beet and bare soil. It runs on CPU (about 5 to 15 seconds per 1024 x 1024 image). The plain Gradio interface is still available at http://127.0.0.1:7860/gradio. `SHARE=1` serves that Gradio interface alone with a temporary public link, for example from Colab.
 
 The example images come from the PhenoBench validation split (Weyler et al., IEEE T-PAMI 2024) and are included for academic demonstration only.
