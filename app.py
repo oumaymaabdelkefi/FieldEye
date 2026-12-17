@@ -1,27 +1,32 @@
 """Gradio demo for FieldEye: soil / crop / weed segmentation with the hybrid CNN-Transformer.
 
     CKPT=outputs/hybrid_best.pt python app.py
+
+Environment variables: CKPT (path of the checkpoint, default outputs/hybrid_best.pt),
+SHARE=1 (also create a temporary public link, useful from Colab).
 """
 import os
+from pathlib import Path
 import numpy as np
 import torch
 import torch.nn.functional as F
 import gradio as gr
 from PIL import Image
 
-from model import HybridSeg, PALETTE, MEAN, STD
+from model import HybridSeg, PALETTE, MEAN, STD, CLASS_NAMES
 
 CKPT = os.environ.get("CKPT", "outputs/hybrid_best.pt")
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 TILE, STRIDE, DIV = 1024, 768, 16   # model validated on 1024x1024; 4 stride-2 stages -> sides must be multiples of 16
 ALPHA = 0.45
+EXAMPLES_DIR = Path(__file__).parent / "examples"
 
 _model = None
 def get_model():
     global _model
     if _model is None:
         if not os.path.exists(CKPT):
-            raise gr.Error(f"Checkpoint not found: {CKPT}. Set the CKPT environment variable.")
+            raise gr.Error(f"Checkpoint not found: {CKPT}. Put hybrid_best.pt in outputs/ or set the CKPT environment variable.")
         m = HybridSeg(use_transformer=True)
         m.load_state_dict(torch.load(CKPT, map_location=DEVICE))
         _model = m.to(DEVICE).eval()
@@ -67,20 +72,31 @@ def segment(image):
     pred = predict_mask(img)
     mask = PALETTE[pred]
     overlay = ((1 - ALPHA) * img + ALPHA * mask).astype(np.uint8)
-    weed = 100.0 * (pred == 2).sum() / pred.size
-    return mask, overlay, f"{weed:.2f} %"
+    share = [100.0 * (pred == c).sum() / pred.size for c in range(3)]
+    plants = share[1] + share[2]
+    summary = (f"Weed coverage: {share[2]:.2f} % of the image\n"
+               f"Crop coverage: {share[1]:.2f} %   |   Soil: {share[0]:.2f} %\n"
+               + (f"Weeds are {100 * share[2] / plants:.1f} % of the vegetation" if plants > 0 else "No vegetation detected"))
+    return mask, overlay, summary
 
-demo = gr.Interface(
+examples = sorted(str(p) for p in EXAMPLES_DIR.glob("*.png")) if EXAMPLES_DIR.exists() else None
+kwargs = dict(
     fn=segment,
     inputs=gr.Image(type="numpy", label="Field image"),
     outputs=[gr.Image(label="Segmentation mask (soil = brown, crop = green, weed = red)"),
              gr.Image(label="Overlay"),
-             gr.Textbox(label="Weed coverage (weed pixels / all pixels)")],
+             gr.Textbox(label="Coverage (share of pixels per class)", lines=3)],
     title="FieldEye: weed segmentation",
-    description="Hybrid CNN-Transformer trained on PhenoBench. Any image size is accepted "
-                "(padded to a multiple of 16; larger than 1024 px is tiled).",
-    flagging_mode="never",
+    description="Hybrid CNN-Transformer trained from scratch on PhenoBench. Upload a top-down field image or click an example. "
+                "Any image size is accepted (padded to a multiple of 16; larger than 1024 px is tiled). "
+                f"Running on {DEVICE.upper()}: a 1024 x 1024 image takes a few seconds on CPU.",
+    examples=examples or None,
+    cache_examples=False,
 )
+try:
+    demo = gr.Interface(flagging_mode="never", **kwargs)       # Gradio 5 and later
+except TypeError:
+    demo = gr.Interface(allow_flagging="never", **kwargs)      # Gradio 4
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(share=os.environ.get("SHARE", "0") == "1")

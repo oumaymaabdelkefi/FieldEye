@@ -6,3 +6,4 @@ __pycache__/
 PhenoBench/
 data/
 .DS_Store
+.venv/

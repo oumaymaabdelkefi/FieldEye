@@ -25,6 +25,7 @@ The folder must contain `train/`, `val/` and `test/`. Set `PHENOBENCH_ROOT` if i
 | `04_ablations.ipynb` | Ablation study: retrains the hybrid model with one component removed (Dice term, class weights, augmentation, Transformer) |
 | `model.py` | Definition of the hybrid model, used by the demo |
 | `app.py` | Gradio demo: upload a field image, get the mask and the weed coverage |
+| `examples/` | Three PhenoBench validation images (early, mid and late growth stage) offered as examples in the demo |
 | `outputs/` | Results of the runs: metrics (`*_results.json`), curves, confusion matrices, comparison and ablation tables and figures |
 | `FieldEye_Deliverable2_Report.pdf` | Deliverable 2 report: problem, dataset, preprocessing, baseline |
 
@@ -69,6 +70,12 @@ Use a GPU (about 1 hour per 20-epoch run on a T4). Outputs are written to `outpu
 
 ## Demo
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install torch gradio pillow numpy
 CKPT=outputs/hybrid_best.pt python app.py
 ```
-The demo needs the trained checkpoint `hybrid_best.pt` (not in the repository) in `outputs/`. Open the local address printed by Gradio, upload a field image, and the app returns the segmentation mask, an overlay and the weed coverage percentage.
+On an Intel Mac, install PyTorch with `pip install "torch==2.2.2" "numpy<2" gradio pillow` (newer PyTorch versions have no Intel macOS build).
+
+The demo needs the trained checkpoint `hybrid_best.pt` (not in the repository) in `outputs/`. Open the local address printed by Gradio (http://127.0.0.1:7860), upload a top-down field image or click one of the examples, and the app returns the segmentation mask, an overlay and the share of soil, crop and weed pixels. It runs on CPU (a few seconds per 1024 x 1024 image). Set `SHARE=1` to get a temporary public link, for example when running from Colab.
+
+The example images come from the PhenoBench validation split (Weyler et al., IEEE T-PAMI 2024) and are included for academic demonstration only.
