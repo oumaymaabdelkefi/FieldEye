@@ -28,7 +28,7 @@ The folder must contain `train/`, `val/` and `test/`. Set `PHENOBENCH_ROOT` if i
 | `run_demo.command` | macOS launcher for the demo: double-click to install and start it |
 | `ui/index.html` | The FieldEye page: upload or pick a sample, swipe between photo and detection, coverage report |
 | `examples/` | Three PhenoBench validation images (early, mid and late growth stage) offered as examples in the demo |
-| `outputs/` | Results of the runs: metrics (`*_results.json`), curves, confusion matrices, comparison and ablation tables and figures |
+| `outputs/` | Results of the runs: metrics (`*_results.json`), curves, confusion matrices, comparison and ablation tables and figures, and the architecture diagram of the hybrid model |
 | `report/FieldEye_Final_Report.docx` | Final report (Deliverable 3) |
 | `FieldEye_Deliverable2_Report.pdf` | Deliverable 2 report: problem, dataset, preprocessing, baseline |
 
@@ -48,7 +48,7 @@ Settings: 512 x 512 crops, batch 8, AdamW, class-weighted cross-entropy + Dice, 
 ‡ **Note on the U-Net and hybrid result files.** The files written by these two runs were not kept. `baseline_results.json` and `hybrid_results.json` were rebuilt from the output printed in the executed notebooks: the final scores are exact, the per-epoch history is rounded to 3 decimals, and there is no confusion matrix. The full training logs are in the notebooks themselves.
 
 ## Ablations
-Each run retrains the hybrid model with the settings above and changes one thing (`04_ablations.ipynb`).
+Each run retrains the hybrid model with the settings above and changes one thing. The run without the Dice term was made with `04_ablations.ipynb`; the CNN-only run was made with the hybrid notebook and `USE_TRANSFORMER=0`.
 
 | Run | mIoU | Soil IoU | Crop IoU | Weed IoU | Status |
 | --- | --- | --- | --- | --- | --- |
