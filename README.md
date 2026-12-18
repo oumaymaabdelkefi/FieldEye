@@ -29,6 +29,7 @@ The folder must contain `train/`, `val/` and `test/`. Set `PHENOBENCH_ROOT` if i
 | `ui/index.html` | The FieldEye page: upload or pick a sample, swipe between photo and detection, coverage report |
 | `examples/` | Three PhenoBench validation images (early, mid and late growth stage) offered as examples in the demo |
 | `outputs/` | Results of the runs: metrics (`*_results.json`), curves, confusion matrices, comparison and ablation tables and figures |
+| `report/FieldEye_Final_Report.docx` | Final report (Deliverable 3) |
 | `FieldEye_Deliverable2_Report.pdf` | Deliverable 2 report: problem, dataset, preprocessing, baseline |
 
 Model checkpoints (`*.pt`) are not stored in the repository.
@@ -51,12 +52,13 @@ Each run retrains the hybrid model with the settings above and changes one thing
 | --- | --- | --- | --- | --- | --- |
 | Hybrid (reference) | 0.860 | 0.994 | 0.950 | 0.636 | done |
 | Without Dice term | 0.738 | 0.992 | 0.913 | 0.308 | done, see note |
+| Without Transformer (CNN-only) | 0.859 | 0.994 | 0.949 | 0.635 | done, `outputs/cnn_only_results.json` |
 | Without class weights | | | | | not run yet |
 | Without augmentation | | | | | not run yet |
 
 **Note on the run without Dice.** Training diverged at epoch 15 (non-finite training loss; validation mIoU fell to 0.300). The row is the best checkpoint, reached at epoch 14. At epoch 14 the reference hybrid had mIoU 0.835 and weed IoU 0.567, which is the fair comparison. Without the Dice term the model learned the weed class much more slowly and training was unstable in this run (one seed). See `outputs/ablation_table.md`, `outputs/ablation_summary.png` and `outputs/ablation_weed_iou_curves.png`.
 
-The results of the CNN-only ablation are not in the repository yet.
+**Note on the CNN-only run.** The CNN-only model (10.65 M parameters, best checkpoint at epoch 20) is within 0.001 of the hybrid model on every score, which is less than the variation between epochs, so the Transformer bottleneck brings no measurable gain in this setting.
 
 ## Run
 ```bash

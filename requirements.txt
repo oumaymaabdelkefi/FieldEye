@@ -6,3 +6,6 @@ albumentations
 jupyter
 gradio
 transformers
+fastapi
+uvicorn
+python-multipart
