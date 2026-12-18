@@ -32,26 +32,28 @@ The folder must contain `train/`, `val/` and `test/`. Set `PHENOBENCH_ROOT` if i
 | `report/FieldEye_Final_Report.docx` | Final report (Deliverable 3) |
 | `FieldEye_Deliverable2_Report.pdf` | Deliverable 2 report: problem, dataset, preprocessing, baseline |
 
-Model checkpoints (`*.pt`) are not stored in the repository.
+Model checkpoints (`*.pt`) are not stored in the repository, and the checkpoint of the reference hybrid run was not kept. To recreate `outputs/hybrid_best.pt`, run the hybrid notebook, or `04_ablations.ipynb` with `RUNS = ["hybrid"]` (about 1 hour on a T4). A retrained model can differ slightly from the scores below, because GPU training is not exactly repeatable.
 
 ## Results (validation split, best checkpoint by validation mIoU)
-| Model | Parameters | Epochs | mIoU | Soil IoU | Crop IoU | Weed IoU |
-| --- | --- | --- | --- | --- | --- | --- |
-| U-Net (from scratch) | 7.76 M | 20 | 0.834 | 0.993 | 0.942 | 0.566 |
-| Hybrid CNN-Transformer (from scratch) | 21.7 M | 20 | 0.860 | 0.994 | 0.950 | 0.636 |
-| SegFormer-B0 (ImageNet-pretrained, fine-tuned) † | 3.71 M | about 34 † | 0.884 | 0.994 | 0.953 | 0.706 |
+| Model | Parameters | Epochs | mIoU | Soil IoU | Crop IoU | Weed IoU | Results file |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| U-Net (from scratch) | 7.76 M | 20 | 0.834 | 0.993 | 0.942 | 0.566 | `outputs/baseline_results.json` ‡ |
+| Hybrid CNN-Transformer (from scratch) | 21.7 M | 20 | 0.860 | 0.994 | 0.950 | 0.636 | `outputs/hybrid_results.json` ‡ |
+| SegFormer-B0 (ImageNet-pretrained, fine-tuned) † | 3.71 M | about 34 † | 0.884 | 0.994 | 0.953 | 0.706 | `outputs/segformer_results.json` |
 
 Settings: 512 x 512 crops, batch 8, AdamW, class-weighted cross-entropy + Dice, seed 42. The hybrid model and SegFormer also use a 100-step warm-up and gradient clipping; SegFormer uses a learning rate of 6e-5 instead of 1e-3 because its encoder is pretrained.
 
 † **Note on the SegFormer run.** The training cell was executed twice in the same session without re-creating the model, so the 20 logged epochs continue from weights that were already fine-tuned (about 14 unlogged epochs, estimated from the session timing). The score corresponds to about 34 epochs, not to the 20-epoch budget of the other two models. SegFormer is a pretrained reference, not the core model: it shows what ImageNet pretraining brings on this dataset. See `outputs/model_comparison.md` and `outputs/model_comparison.png`.
+
+‡ **Note on the U-Net and hybrid result files.** The files written by these two runs were not kept. `baseline_results.json` and `hybrid_results.json` were rebuilt from the output printed in the executed notebooks: the final scores are exact, the per-epoch history is rounded to 3 decimals, and there is no confusion matrix. The full training logs are in the notebooks themselves.
 
 ## Ablations
 Each run retrains the hybrid model with the settings above and changes one thing (`04_ablations.ipynb`).
 
 | Run | mIoU | Soil IoU | Crop IoU | Weed IoU | Status |
 | --- | --- | --- | --- | --- | --- |
-| Hybrid (reference) | 0.860 | 0.994 | 0.950 | 0.636 | done |
-| Without Dice term | 0.738 | 0.992 | 0.913 | 0.308 | done, see note |
+| Hybrid (reference) | 0.860 | 0.994 | 0.950 | 0.636 | done, `outputs/hybrid_results.json` |
+| Without Dice term | 0.738 | 0.992 | 0.913 | 0.308 | done, see note, `outputs/no_dice_results.json` |
 | Without Transformer (CNN-only) | 0.859 | 0.994 | 0.949 | 0.635 | done, `outputs/cnn_only_results.json` |
 | Without class weights | | | | | not run yet |
 | Without augmentation | | | | | not run yet |
@@ -83,6 +85,6 @@ CKPT=outputs/hybrid_best.pt python app.py
 ```
 On an Intel Mac use `"torch==2.2.2" "numpy<2"` (newer PyTorch versions have no Intel macOS build) with Python 3.9 to 3.12; with Python 3.9 also add `"gradio<5" "huggingface_hub<1" "pydantic<2.11"`.
 
-The demo needs the trained checkpoint `hybrid_best.pt` (not in the repository) in `outputs/`. Open http://127.0.0.1:7860, drop a top-down field photo or click one of the sample plots, and press "Detect weeds". The page shows the detection over the photo with a handle to swipe between the two, and a field report with the share of weed, sugar beet and bare soil. It runs on CPU (about 10 to 20 seconds per 1024 x 1024 image, depending on the machine). The plain Gradio interface is still available at http://127.0.0.1:7860/gradio. `SHARE=1` serves that Gradio interface alone with a temporary public link, for example from Colab.
+The demo needs a trained checkpoint in `outputs/` (none is in the repository, see "Repository content"). `run_demo.command` uses `hybrid_best.pt` if it is there, otherwise the first `*_best.pt` it finds. Open http://127.0.0.1:7860, drop a top-down field photo or click one of the sample plots, and press "Detect weeds". The page shows the detection over the photo with a handle to swipe between the two, and a field report with the share of weed, sugar beet and bare soil. It runs on CPU (about 10 to 20 seconds per 1024 x 1024 image, depending on the machine). The plain Gradio interface is still available at http://127.0.0.1:7860/gradio. `SHARE=1` serves that Gradio interface alone with a temporary public link, for example from Colab.
 
 The example images come from the PhenoBench validation split (Weyler et al., IEEE T-PAMI 2024) and are included for academic demonstration only.
