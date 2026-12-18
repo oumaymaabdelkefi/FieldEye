@@ -1,0 +1,184 @@
+{
+ "note": "Reconstructed from the printed output of the executed notebook (results block exact; per-epoch history rounded to 3 decimals; no confusion matrix). The original Colab *_results.json was not retained.",
+ "results": {
+  "model": "hybrid",
+  "params_million": 21.69,
+  "val_miou": 0.8599472641944885,
+  "val_pixel_acc": 0.993602454662323,
+  "per_class_iou": {
+   "soil": 0.9941,
+   "crop": 0.9495,
+   "weed": 0.6362
+  },
+  "epochs": 20,
+  "crop": 512,
+  "batch": 8,
+  "lr": 0.001,
+  "warmup_steps": 100,
+  "grad_clip": 1.0,
+  "seed": 42,
+  "train_seconds": 3576
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 1.109,
+   "val_miou": 0.631,
+   "iou_soil": 0.992,
+   "iou_crop": 0.899,
+   "iou_weed": 0.003
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.611,
+   "val_miou": 0.683,
+   "iou_soil": 0.99,
+   "iou_crop": 0.855,
+   "iou_weed": 0.203
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.553,
+   "val_miou": 0.716,
+   "iou_soil": 0.992,
+   "iou_crop": 0.91,
+   "iou_weed": 0.247
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.508,
+   "val_miou": 0.743,
+   "iou_soil": 0.991,
+   "iou_crop": 0.912,
+   "iou_weed": 0.327
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.45,
+   "val_miou": 0.63,
+   "iou_soil": 0.99,
+   "iou_crop": 0.755,
+   "iou_weed": 0.146
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.416,
+   "val_miou": 0.77,
+   "iou_soil": 0.993,
+   "iou_crop": 0.931,
+   "iou_weed": 0.386
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.379,
+   "val_miou": 0.8,
+   "iou_soil": 0.993,
+   "iou_crop": 0.934,
+   "iou_weed": 0.472
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.347,
+   "val_miou": 0.792,
+   "iou_soil": 0.992,
+   "iou_crop": 0.932,
+   "iou_weed": 0.452
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.326,
+   "val_miou": 0.831,
+   "iou_soil": 0.994,
+   "iou_crop": 0.943,
+   "iou_weed": 0.555
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.309,
+   "val_miou": 0.826,
+   "iou_soil": 0.994,
+   "iou_crop": 0.938,
+   "iou_weed": 0.546
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.288,
+   "val_miou": 0.826,
+   "iou_soil": 0.993,
+   "iou_crop": 0.937,
+   "iou_weed": 0.549
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.289,
+   "val_miou": 0.842,
+   "iou_soil": 0.994,
+   "iou_crop": 0.941,
+   "iou_weed": 0.591
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.266,
+   "val_miou": 0.836,
+   "iou_soil": 0.992,
+   "iou_crop": 0.932,
+   "iou_weed": 0.583
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.246,
+   "val_miou": 0.835,
+   "iou_soil": 0.993,
+   "iou_crop": 0.946,
+   "iou_weed": 0.567
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.239,
+   "val_miou": 0.85,
+   "iou_soil": 0.994,
+   "iou_crop": 0.948,
+   "iou_weed": 0.607
+  },
+  {
+   "epoch": 16,
+   "train_loss": 0.229,
+   "val_miou": 0.858,
+   "iou_soil": 0.994,
+   "iou_crop": 0.95,
+   "iou_weed": 0.63
+  },
+  {
+   "epoch": 17,
+   "train_loss": 0.227,
+   "val_miou": 0.856,
+   "iou_soil": 0.994,
+   "iou_crop": 0.948,
+   "iou_weed": 0.627
+  },
+  {
+   "epoch": 18,
+   "train_loss": 0.218,
+   "val_miou": 0.86,
+   "iou_soil": 0.994,
+   "iou_crop": 0.95,
+   "iou_weed": 0.636
+  },
+  {
+   "epoch": 19,
+   "train_loss": 0.208,
+   "val_miou": 0.858,
+   "iou_soil": 0.994,
+   "iou_crop": 0.949,
+   "iou_weed": 0.63
+  },
+  {
+   "epoch": 20,
+   "train_loss": 0.219,
+   "val_miou": 0.859,
+   "iou_soil": 0.994,
+   "iou_crop": 0.949,
+   "iou_weed": 0.633
+  }
+ ]
+}
