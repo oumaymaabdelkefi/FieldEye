@@ -25,7 +25,7 @@ The folder must contain `train/`, `val/` and `test/`. Set `PHENOBENCH_ROOT` if i
 | `04_ablations.ipynb` | Ablation study: retrains the hybrid model with one component removed (Dice term, class weights, augmentation, Transformer) |
 | `model.py` | Definition of the hybrid model, used by the demo |
 | `app.py` | Demo server: the FieldEye page, its small JSON API, and the plain Gradio interface at `/gradio` |
-| `run_demo.command` | macOS launcher for the demo: double-click to install and start it |
+| `run_demo.command`, `run_demo.bat` | Launchers for the demo on macOS and on Windows: double-click to install and start it |
 | `ui/index.html` | The FieldEye page: upload or pick a sample, swipe between photo and detection, coverage report |
 | `examples/` | Three PhenoBench validation images (early, mid and late growth stage) offered as examples in the demo |
 | `outputs/` | Results of the runs: metrics (`*_results.json`), curves, confusion matrices, comparison and ablation tables and figures, and the architecture diagram of the hybrid model |
@@ -75,13 +75,18 @@ Use a GPU (about 1 hour per 20-epoch run on a T4). Outputs are written to `outpu
 - **Ablation notebook:** choose the runs in the `RUNS` list of the first code cell, then run all. A run whose results already exist in `outputs/` is skipped; a run that diverges is stopped and flagged in the table.
 
 ## Demo
-On a Mac, double-click `run_demo.command`. The first run creates a private Python environment in `.venv` and installs what the demo needs (a few minutes); later runs start in seconds and open the page in the browser.
+On a Mac, double-click `run_demo.command`; on Windows, double-click `run_demo.bat` (Python 3.10 to 3.12 must be installed, with "Add python.exe to PATH" ticked). The first run creates a private Python environment in `.venv` and installs what the demo needs (a few minutes); later runs start in seconds and open the page in the browser.
 
 By hand, on any system:
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch gradio pillow numpy fastapi uvicorn python-multipart
 CKPT=outputs/hybrid_best.pt python app.py
+```
+In Windows PowerShell, the first and last lines become:
+```powershell
+python -m venv .venv; .venv\Scripts\Activate.ps1
+$env:CKPT="outputs/hybrid_best.pt"; python app.py
 ```
 On an Intel Mac use `"torch==2.2.2" "numpy<2"` (newer PyTorch versions have no Intel macOS build) with Python 3.9 to 3.12; with Python 3.9 also add `"gradio<5" "huggingface_hub<1" "pydantic<2.11"`.
 
