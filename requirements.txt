@@ -4,3 +4,5 @@ matplotlib
 pillow
 albumentations
 jupyter
+gradio
+transformers

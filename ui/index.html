@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FieldEye: weed detection for sugar beet fields</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10.5 10 4.5 20 4c0 10-6 16-16 16z' fill='%233f7d3a'/%3E%3C/svg%3E">
+<style>
+:root{--paper:#f4efe3;--card:#fbf8f0;--ink:#2f2a22;--muted:#6f6452;--rule:#d8cdb6;--soil:#7a5a3a;--leaf:#3f7d3a;--weed:#c2452f;--track:#e6dcc8;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);line-height:1.5;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,label.drop:focus-within,.thumbs button:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+img{display:block;max-width:100%}
+[hidden]{display:none!important}
+
+/* ---------- header ---------- */
+.top{padding:22px clamp(18px,4vw,44px) 18px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;
+  background:repeating-linear-gradient(100deg,transparent 0 26px,rgba(122,90,58,.07) 26px 28px)}
+.brand{display:flex;align-items:center;gap:11px;font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:0}
+.brand svg{width:30px;height:30px;color:var(--leaf);flex:none}
+.sub{font-style:italic;color:var(--muted);font-size:16px;margin:2px 0 0}
+.meta{font-family:var(--sans);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#7a6c55;text-align:right;margin:0;line-height:1.7}
+
+/* ---------- layout ---------- */
+.body{padding:26px clamp(18px,4vw,44px) 40px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:clamp(22px,3vw,40px);max-width:1380px;margin:0 auto;align-items:stretch}
+@media(max-width:880px){.body{grid-template-columns:1fr}}
+.lab{font-family:var(--sans);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--soil);margin:0 0 10px;font-weight:600}
+
+/* ---------- step 1: photo ---------- */
+.drop{display:block;border:1.5px dashed #b8a888;border-radius:6px;padding:28px 16px;text-align:center;background:var(--card);cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:#fff;border-color:var(--leaf)}
+.drop svg{width:32px;height:32px;margin:0 auto 8px;color:var(--soil)}
+.drop strong{display:block;font-size:18px}
+.drop small{color:#7a6c55;font-family:var(--sans);font-size:12.5px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.go{margin-top:14px;display:block;width:100%;border:0;background:var(--leaf);color:#fff;padding:14px;border-radius:4px;font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.03em}
+.go:hover:not([disabled]){background:#35692f}
+.go[disabled]{background:#a9b9a4;cursor:default}
+.msg{font-family:var(--sans);font-size:13.5px;margin:10px 0 0;color:#8f2d1c;background:#fbe9e3;border:1px solid #e9bfb3;border-radius:4px;padding:9px 11px}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumbs button{border:1px solid #c9bda3;border-radius:3px;padding:3px;background:#fff;text-align:center}
+.thumbs button[aria-pressed="true"]{border-color:var(--leaf);box-shadow:0 0 0 2px var(--leaf)}
+.thumbs img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.thumbs small{display:block;font-family:var(--sans);font-size:11.5px;color:var(--muted);padding:4px 0 1px;line-height:1.25}
+.thumbs small b{display:block;color:var(--ink);font-weight:600}
+.how{font-size:14.5px;color:var(--muted);font-style:italic;margin:18px 0 0}
+
+/* ---------- the little farm: the drone checks the field while a photo is analysed ---------- */
+.col1{display:flex;flex-direction:column}
+.farm{margin:auto 0 0;padding:26px 0 0}
+.farm svg{display:block;width:100%;height:auto}
+.farm figcaption{font-style:italic;font-size:14.5px;color:var(--muted);text-align:center;margin-bottom:4px;min-height:1.5em}
+.farm .rot{fill:rgba(47,42,34,.16);stroke:#2f2a22;stroke-width:1;transform-box:fill-box;transform-origin:center;animation:spin .22s linear infinite}
+.farm .dr{animation:hover 3.4s ease-in-out infinite}
+.farm .beam{fill:rgba(63,125,58,.0);transition:fill .4s}
+.farm .mark{fill:rgba(194,69,47,.12);stroke:#c2452f;stroke-width:1.6;opacity:0;transition:opacity .5s}
+.farm.busy .dw{animation:patrol 3.6s ease-in-out infinite alternate}
+.farm.busy .beam{fill:rgba(63,125,58,.30);animation:scan 1.1s ease-in-out infinite alternate}
+.farm.done .mark{opacity:1}
+.farm.done .beam{fill:rgba(63,125,58,.14)}
+@keyframes spin{50%{transform:scaleX(.35)}}
+@keyframes hover{50%{transform:translateY(4px)}}
+@keyframes patrol{from{transform:translateX(-62px)}to{transform:translateX(62px)}}
+@keyframes scan{from{fill:rgba(63,125,58,.16)}to{fill:rgba(63,125,58,.38)}}
+
+/* ---------- step 2: detection plate with the comparison swipe ---------- */
+.plate{background:#fff;border:1px solid var(--rule);padding:9px;border-radius:3px;box-shadow:0 2px 0 #e4dac6}
+.stagebox{--H:68vh;height:var(--H);display:grid;place-items:center;background:var(--card)}
+@media(max-width:880px){.stagebox{--H:92vw;height:auto;min-height:200px}}
+.empty{text-align:center;color:var(--muted);font-style:italic;font-size:17px;padding:20px}
+.stage{position:relative;width:min(100%,calc(var(--H) * var(--ar,1)));aspect-ratio:var(--ar,1);margin:0 auto;overflow:hidden;background:#4a3524;--x:100%}
+.stage img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.stage .ov{clip-path:inset(0 0 0 var(--x))}
+.stage.done .tag,.stage.done .bar,.stage.done .knob,.stage.done input{display:block}
+.tag{display:none;position:absolute;top:10px;font-family:var(--sans);font-size:12px;font-weight:600;background:rgba(251,248,240,.94);color:var(--ink);padding:3px 10px;border-radius:3px}
+.tag.l{left:10px}.tag.r{right:10px}
+.bar{display:none;position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:#fbf8f0;box-shadow:0 0 0 1px rgba(47,42,34,.25)}
+.knob{display:none;position:absolute;top:50%;left:var(--x);width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fbf8f0;border:1.5px solid var(--soil);
+  box-shadow:0 3px 10px rgba(47,42,34,.35);color:var(--soil)}
+.knob svg{width:24px;height:24px;margin:8.5px}
+.stage input{display:none;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.stage.busy:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(251,248,240,.5) 50%,transparent 65%);background-size:300% 100%;animation:sweep 1.4s linear infinite}
+@keyframes sweep{from{background-position:100% 0}to{background-position:0 0}}
+.cap{font-style:italic;font-size:14px;color:var(--muted);padding:9px 2px 1px;display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.key{font-style:normal;font-family:var(--sans);font-size:12.5px;display:flex;gap:14px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+
+/* ---------- field report: donut + bars ---------- */
+.report{margin-top:22px;border-top:2px solid var(--ink);padding-top:14px}
+.report h2{margin:0 0 12px;font-size:22px}
+.figs{display:grid;grid-template-columns:168px minmax(0,1fr);gap:clamp(16px,3vw,34px);align-items:center}
+@media(max-width:560px){.figs{grid-template-columns:1fr}}
+.donut{position:relative;width:168px;height:168px;margin:0 auto}
+.donut svg{width:168px;height:168px;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:5.2}
+.donut div{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.donut strong{font-size:34px;letter-spacing:-.02em;display:block;line-height:1;font-variant-numeric:tabular-nums}
+.donut small{font-family:var(--sans);font-size:12px;color:var(--muted);display:block;margin-top:3px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr) 70px;align-items:center;gap:12px;font-family:var(--sans);font-size:14.5px;margin:10px 0}
+.track{height:11px;background:var(--track);border-radius:1px}
+.track b{display:block;height:100%;transition:width .6s cubic-bezier(.3,.7,.2,1)}
+.row em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.note{margin:16px 0 0;font-size:17px;line-height:1.55;min-height:1.55em}
+.note.idle{font-style:italic;color:var(--muted)}
+.foot{font-family:var(--sans);font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.foot a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10.5 10 4.5 20 4c0 10-6 16-16 16z"/><path d="M4 20l8.500-8.500"/></svg>FieldEye</h1>
+    <p class="sub">Precision weeding from drone images</p>
+  </div>
+  <p class="meta">Sugar beet · PhenoBench<br>Hybrid CNN-Transformer, trained from scratch</p>
+</header>
+
+<main class="body">
+  <section class="col1" aria-labelledby="l1">
+    <p class="lab" id="l1">1 · Field photo</p>
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7.500 9.500L12 5l4.500 4.500"/><path d="M5 19h14"/></svg>
+      <strong>Drop a field photo here</strong><small>or click to browse. PNG or JPG, any size.</small>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp">
+    </label>
+    <button class="go" id="go" disabled>Detect weeds</button>
+    <p class="msg" id="msg" role="alert" hidden></p>
+    <div id="samplesBox" hidden>
+      <p class="lab" style="margin-top:24px">Or try a sample plot</p>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+    <p class="how" id="how">Photos taken straight down from a drone or a pole, a few metres above the rows, work best.</p>
+    <figure class="farm" id="farm">
+      <figcaption id="farmSay">The drone is waiting for a field photo.</figcaption>
+      <svg viewBox="0 0 340 218" role="img" aria-label="A small farm: a barn, a field of sugar beet behind a wooden fence, and a drone checking the rows">
+        <circle cx="286" cy="46" r="15" fill="#f1dca6" stroke="#c9973a" stroke-width="1.4"/>
+        <path d="M0 122C38 100 84 104 122 114S204 96 252 108 312 104 340 112V124H0z" fill="#e7dfc9" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M32 90L59 67l27 23" fill="#7a3a2a" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/>
+        <rect x="36" y="90" width="46" height="33" fill="#b5533c" stroke="#2f2a22" stroke-width="1.3"/>
+        <rect x="52" y="104" width="14" height="19" fill="#fbf8f0" stroke="#2f2a22" stroke-width="1.2"/><path d="M52 104l14 19M66 104l-14 19" stroke="#2f2a22" stroke-width="1"/>
+        <path d="M88 123V84a7 7 0 0 1 14 0v39z" fill="#e6dcc8" stroke="#2f2a22" stroke-width="1.3"/><path d="M88 96h14M88 108h14" stroke="#2f2a22" stroke-width=".9"/>
+        <path d="M118 122H222L372 204H-32z" fill="#cdb089" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M125.0 122.0L-10 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M137.5 122.0L40 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M150.0 122.0L90 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M162.5 122.0L140 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M177.5 122.0L200 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M190.0 122.0L250 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M202.5 122.0L300 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/><path d="M215.0 122.0L350 200" stroke="#8a6a44" stroke-width="1.1" opacity=".55"/>
+        <g transform="translate(123.2 133.4)"><ellipse rx="2.9" ry="1.6" fill="#3f7d3a"/><path d="M0 0l-2.3 -2.8M0 0l2.3 -2.8M0 0V-3.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(141.2 133.4)"><ellipse rx="2.9" ry="1.6" fill="#3f7d3a"/><path d="M0 0l-2.3 -2.8M0 0l2.3 -2.8M0 0V-3.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(159.2 133.4)"><ellipse rx="2.9" ry="1.6" fill="#3f7d3a"/><path d="M0 0l-2.3 -2.8M0 0l2.3 -2.8M0 0V-3.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(180.8 133.4)"><ellipse rx="2.9" ry="1.6" fill="#3f7d3a"/><path d="M0 0l-2.3 -2.8M0 0l2.3 -2.8M0 0V-3.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(198.8 133.4)"><ellipse rx="2.9" ry="1.6" fill="#3f7d3a"/><path d="M0 0l-2.3 -2.8M0 0l2.3 -2.8M0 0V-3.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(216.8 133.4)"><ellipse rx="2.9" ry="1.6" fill="#3f7d3a"/><path d="M0 0l-2.3 -2.8M0 0l2.3 -2.8M0 0V-3.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(196.7 143.8)"><path d="M0 0l-2.7 -2.2M0 0l2.7 -2.5M0 0l-0.8 -3.6M0 0l1.4 -3.3" stroke="#c2452f" stroke-width="1.5" stroke-linecap="round"/></g><g transform="translate(105.0 148.0)"><ellipse rx="3.7" ry="2.0" fill="#3f7d3a"/><path d="M0 0l-2.9 -3.6M0 0l2.9 -3.6M0 0V-4.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(130.0 148.0)"><ellipse rx="3.7" ry="2.0" fill="#3f7d3a"/><path d="M0 0l-2.9 -3.6M0 0l2.9 -3.6M0 0V-4.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(155.0 148.0)"><ellipse rx="3.7" ry="2.0" fill="#3f7d3a"/><path d="M0 0l-2.9 -3.6M0 0l2.9 -3.6M0 0V-4.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(185.0 148.0)"><ellipse rx="3.7" ry="2.0" fill="#3f7d3a"/><path d="M0 0l-2.9 -3.6M0 0l2.9 -3.6M0 0V-4.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(210.0 148.0)"><ellipse rx="3.7" ry="2.0" fill="#3f7d3a"/><path d="M0 0l-2.9 -3.6M0 0l2.9 -3.6M0 0V-4.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(235.0 148.0)"><ellipse rx="3.7" ry="2.0" fill="#3f7d3a"/><path d="M0 0l-2.9 -3.6M0 0l2.9 -3.6M0 0V-4.5" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(109.1 156.3)"><path d="M0 0l-3.3 -2.6M0 0l3.3 -3.0M0 0l-1.0 -4.3M0 0l1.6 -3.9" stroke="#c2452f" stroke-width="1.5" stroke-linecap="round"/></g><g transform="translate(117.2 164.6)"><ellipse rx="4.7" ry="2.5" fill="#3f7d3a"/><path d="M0 0l-3.7 -4.5M0 0l3.7 -4.5M0 0V-5.7" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(150.2 164.6)"><ellipse rx="4.7" ry="2.5" fill="#3f7d3a"/><path d="M0 0l-3.7 -4.5M0 0l3.7 -4.5M0 0V-5.7" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(189.8 164.6)"><ellipse rx="4.7" ry="2.5" fill="#3f7d3a"/><path d="M0 0l-3.7 -4.5M0 0l3.7 -4.5M0 0V-5.7" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(222.8 164.6)"><ellipse rx="4.7" ry="2.5" fill="#3f7d3a"/><path d="M0 0l-3.7 -4.5M0 0l3.7 -4.5M0 0V-5.7" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(255.8 164.6)"><ellipse rx="4.7" ry="2.5" fill="#3f7d3a"/><path d="M0 0l-3.7 -4.5M0 0l3.7 -4.5M0 0V-5.7" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(84.2 164.6)"><ellipse rx="4.7" ry="2.5" fill="#3f7d3a"/><path d="M0 0l-3.7 -4.5M0 0l3.7 -4.5M0 0V-5.7" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(170.0 173.0)"><path d="M0 0l-4.0 -3.2M0 0l4.0 -3.6M0 0l-1.2 -5.2M0 0l2.0 -4.8" stroke="#c2452f" stroke-width="1.5" stroke-linecap="round"/></g><g transform="translate(254.8 179.2)"><path d="M0 0l-4.3 -3.4M0 0l4.3 -3.9M0 0l-1.3 -5.6M0 0l2.1 -5.2" stroke="#c2452f" stroke-width="1.5" stroke-linecap="round"/></g><g transform="translate(102.8 183.4)"><ellipse rx="5.8" ry="3.1" fill="#3f7d3a"/><path d="M0 0l-4.5 -5.5M0 0l4.5 -5.5M0 0V-7.0" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(144.8 183.4)"><ellipse rx="5.8" ry="3.1" fill="#3f7d3a"/><path d="M0 0l-4.5 -5.5M0 0l4.5 -5.5M0 0V-7.0" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(195.2 183.4)"><ellipse rx="5.8" ry="3.1" fill="#3f7d3a"/><path d="M0 0l-4.5 -5.5M0 0l4.5 -5.5M0 0V-7.0" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(237.2 183.4)"><ellipse rx="5.8" ry="3.1" fill="#3f7d3a"/><path d="M0 0l-4.5 -5.5M0 0l4.5 -5.5M0 0V-7.0" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(279.2 183.4)"><ellipse rx="5.8" ry="3.1" fill="#3f7d3a"/><path d="M0 0l-4.5 -5.5M0 0l4.5 -5.5M0 0V-7.0" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g><g transform="translate(60.8 183.4)"><ellipse rx="5.8" ry="3.1" fill="#3f7d3a"/><path d="M0 0l-4.5 -5.5M0 0l4.5 -5.5M0 0V-7.0" stroke="#2c5a29" stroke-width="1.2" stroke-linecap="round"/></g>
+        <circle class="mark" cx="109.1" cy="154.7" r="8.2"/><circle class="mark" cx="170.0" cy="170.9" r="9.6"/><circle class="mark" cx="196.7" cy="142.5" r="7.2"/><circle class="mark" cx="254.8" cy="177.0" r="10.2"/>
+        <g class="dw"><g class="dr">
+          <path class="beam" d="M168 59h4l40 92h-84z"/>
+          <path d="M157 50l-13 -6M183 50l13 -6" stroke="#2f2a22" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse class="rot" cx="144" cy="42.500" rx="11" ry="2.2"/><ellipse class="rot" cx="196" cy="42.500" rx="11" ry="2.2"/>
+          <rect x="157" y="47" width="26" height="10" rx="4" fill="#2f2a22"/>
+          <circle cx="170" cy="59" r="3.2" fill="#fbf8f0" stroke="#2f2a22" stroke-width="1.3"/>
+        </g></g>
+        <path d="M-4 183l348 -2v7l-348 2z" fill="#c79a63" stroke="#2f2a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M-4 199l348 1v7l-348 -1z" fill="#c79a63" stroke="#2f2a22" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M6 216V176l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M47 216V174l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M88 216V172l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M129 216V176l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M170 216V174l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M211 216V172l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M252 216V176l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M293 216V174l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M334 216V172l4.5 -5 4.5 5V216z" fill="#b98a55" stroke="#2f2a22" stroke-width="1.3" stroke-linejoin="round"/>
+      </svg>
+    </figure>
+  </section>
+
+  <section aria-labelledby="l2">
+    <p class="lab" id="l2">2 · Detection</p>
+    <div class="plate">
+      <div class="stagebox">
+      <div class="empty" id="empty">Choose a field photo or a sample plot to begin.</div>
+      <div class="stage" id="stage" hidden>
+        <img id="photo" alt="Field photo">
+        <img id="ov" class="ov" alt="" hidden>
+        <span class="tag l">Photo</span><span class="tag r">Detection</span>
+        <div class="bar"></div>
+        <div class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5"/><path d="M15 7l5 5-5 5"/></svg></div>
+        <input type="range" id="swipe" min="0" max="100" step="0.1" value="50" aria-label="Slide to compare the photo with the detection">
+      </div>
+      </div>
+      <div class="cap"><span id="capText">No photo yet</span>
+        <span class="key"><span><i style="background:var(--leaf)"></i>Crop</span><span><i style="background:var(--weed)"></i>Weed</span><span><i style="background:var(--soil)"></i>Soil</span></span></div>
+    </div>
+
+    <div class="report" aria-live="polite">
+      <h2>Field report</h2>
+      <div id="result">
+        <div class="figs">
+          <div class="donut"><svg viewBox="0 0 42 42" aria-hidden="true">
+              <circle cx="21" cy="21" r="15.915" stroke="var(--soil)"/>
+              <circle id="dCrop" cx="21" cy="21" r="15.915" stroke="var(--leaf)" stroke-dasharray="0 100"/>
+              <circle id="dWeed" cx="21" cy="21" r="15.915" stroke="var(--weed)" stroke-dasharray="0 100"/></svg>
+            <div><span><strong id="dNum">–</strong><small>weeds</small></span></div></div>
+          <div>
+            <div class="row"><span>Weed</span><div class="track"><b id="bWeed" style="background:var(--weed);width:0"></b></div><em id="vWeed">–</em></div>
+            <div class="row"><span>Sugar beet</span><div class="track"><b id="bCrop" style="background:var(--leaf);width:0"></b></div><em id="vCrop">–</em></div>
+            <div class="row"><span>Bare soil</span><div class="track"><b id="bSoil" style="background:var(--soil);width:0"></b></div><em id="vSoil">–</em></div>
+          </div>
+        </div>
+        <p class="note" id="note">The report fills in once a photo has been analysed.</p>
+        <p class="foot" id="foot"><a href="/gradio">Plain Gradio view</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let blob = null, label = '', busy = false;
+
+function farm(state, text){ $('farm').className = 'farm' + (state ? ' ' + state : ''); $('farmSay').textContent = text; }
+function blankReport(text){        // same layout as a filled report, so nothing on the page moves
+  $('dWeed').setAttribute('stroke-dasharray', '0 100'); $('dCrop').setAttribute('stroke-dasharray', '0 100'); $('dNum').textContent = '–';
+  ['Weed','Crop','Soil'].forEach(k => { $('b' + k).style.width = '0%'; $('v' + k).textContent = '–'; });
+  $('note').textContent = text; $('note').classList.add('idle'); $('foot').innerHTML = '<a href="/gradio">Plain Gradio view</a>';
+}
+function say(text){ $('msg').textContent = text || ''; $('msg').hidden = !text; }
+function pct(v){ return (v < 10 ? v.toFixed(1) : v.toFixed(0)) + '%'; }
+
+/* ---------- choosing a photo ---------- */
+function setPhoto(b, name){
+  blob = b; label = name; say('');
+  const img = $('photo');
+  img.onload = () => { $('stage').style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
+  img.src = URL.createObjectURL(b);
+  $('ov').hidden = true; $('ov').removeAttribute('src');
+  $('stage').classList.remove('done'); $('stage').style.setProperty('--x', '100%');
+  $('empty').hidden = true; $('stage').hidden = false;
+  $('capText').textContent = name + ', not analysed yet';
+  blankReport('Press “Detect weeds” to analyse this photo.');
+  $('go').disabled = false;
+  farm('', 'Photo ready. Send the drone to check it.');
+}
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f){ pressSample(null); setPhoto(f, f.name); } });
+const drop = $('drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')){ pressSample(null); setPhoto(f, f.name); } else say('That file is not an image. Drop a PNG or JPG photo.'); });
+
+/* ---------- sample plots ---------- */
+function describe(name){            // early_stage_05-15.png -> {stage:'Early stage', date:'15 May'}
+  const m = name.match(/^([a-z]+)_stage_(\d\d)-(\d\d)/i);
+  return m ? {stage: m[1][0].toUpperCase() + m[1].slice(1) + ' growth', date: (+m[3]) + ' ' + MONTHS[+m[2] - 1]} : {stage: 'Sample', date: name.replace(/\.\w+$/, '')};
+}
+function pressSample(btn){ document.querySelectorAll('#thumbs button').forEach(b => b.setAttribute('aria-pressed', b === btn)); }
+async function loadInfo(){
+  try{
+    const info = await (await fetch('/api/info')).json();
+    if (!info.checkpoint_found) say('The trained model was not found at ' + info.checkpoint + '. Put hybrid_best.pt in the outputs folder, then restart the app.');
+    const order = ['early','mid','late'];
+    const ex = info.examples.slice().sort((a, b) => order.findIndex(o => a.startsWith(o)) - order.findIndex(o => b.startsWith(o)));
+    if (!ex.length) return;
+    $('samplesBox').hidden = false;
+    for (const name of ex){
+      const d = describe(name), b = document.createElement('button');
+      b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<img src="/examples/${name}" alt="" loading="lazy"><small><b>${d.date}</b>${d.stage}</small>`;
+      b.onclick = async () => { if (busy) return; pressSample(b);
+        try{ setPhoto(await (await fetch('/examples/' + name)).blob(), 'Sample plot of ' + d.date); }catch(e){ say('The sample photo could not be loaded.'); } };
+      $('thumbs').appendChild(b);
+    }
+  }catch(e){ say('The FieldEye server is not answering. Check that app.py is still running.'); }
+}
+
+/* ---------- detection ---------- */
+$('go').onclick = async () => {
+  if (!blob || busy) return;
+  busy = true; say(''); $('go').disabled = true; $('go').textContent = 'Detecting weeds…'; $('stage').classList.add('busy');
+  farm('busy', 'Checking the rows…'); let ok = false;
+  try{
+    const fd = new FormData(); fd.append('file', blob, 'photo');
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 180000);
+    const res = await fetch('/api/segment', {method: 'POST', body: fd, signal: ctl.signal});
+    clearTimeout(timer);
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || 'The photo could not be analysed.');
+    await showResult(r); ok = true;
+    farm('done', r.weed_px ? 'Plot checked. Weeds are circled in red.' : 'Plot checked. No weeds found.');
+  }catch(e){ say(e.name === 'AbortError' ? 'The analysis took more than three minutes and was stopped. Try a smaller photo.'
+      : (e instanceof TypeError) ? 'The FieldEye server is not answering. Check that the demo is still running.' : e.message); }
+  busy = false; $('go').disabled = false; $('go').textContent = 'Detect weeds'; $('stage').classList.remove('busy');
+  if (!ok) farm('', 'The check did not finish. Try again.');
+};
+
+function showResult(r){
+  return new Promise((done, fail) => {
+    const ov = $('ov');
+    ov.onerror = () => fail(new Error('The detection could not be displayed. Try again.'));
+    ov.onload = () => { try {
+      ov.hidden = false; $('stage').classList.add('done');
+      // donut: circumference is 100, so dash lengths are percentages
+      $('dWeed').setAttribute('stroke-dasharray', r.weed + ' ' + (100 - r.weed));
+      $('dCrop').setAttribute('stroke-dasharray', r.crop + ' ' + (100 - r.crop)); $('dCrop').setAttribute('stroke-dashoffset', -r.weed);
+      $('dNum').textContent = r.weed.toFixed(1) + '%';
+      $('vWeed').textContent = pct(r.weed); $('vCrop').textContent = pct(r.crop); $('vSoil').textContent = pct(r.soil);
+      ['Weed','Crop','Soil'].forEach(k => $('b' + k).style.width = '0%');
+      requestAnimationFrame(() => requestAnimationFrame(() => { $('bWeed').style.width = r.weed + '%'; $('bCrop').style.width = r.crop + '%'; $('bSoil').style.width = r.soil + '%'; }));
+      const v = r.weed_of_vegetation;
+      $('note').textContent = v === null ? 'No plants were found in this photo: it is all bare soil.'
+        : r.weed_px === 0 ? 'No weeds were found: everything growing here was recognised as sugar beet.'
+        : 'Weeds cover ' + r.weed.toFixed(1) + '% of this plot and make up ' + v.toFixed(0) + '% of the vegetation.';
+      $('foot').innerHTML = 'Analysed ' + r.width + ' × ' + r.height + ' pixels in ' + r.seconds.toFixed(1) + ' s on ' + r.device.toUpperCase() + (r.cached ? ' (shown from this session\u2019s earlier run)' : '') + '. <a href="/gradio">Plain Gradio view</a>';
+      $('capText').textContent = label + ': drag the handle to compare';
+      $('note').classList.remove('idle');
+      reveal(); done();
+    } catch (err) { fail(new Error('The result could not be displayed. Reload the page and try again.')); } };
+    ov.src = r.overlay;
+  });
+}
+
+/* ---------- comparison swipe ---------- */
+function setX(v){ $('stage').style.setProperty('--x', v + '%'); $('swipe').value = v; }
+$('swipe').addEventListener('input', e => $('stage').style.setProperty('--x', e.target.value + '%'));
+function reveal(){                 // one moment of motion: the detection wipes in from the right
+  if (still) return setX(50);
+  const t0 = performance.now(), dur = 900;
+  (function step(t){ const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); setX(100 - 50 * e); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+$('note').classList.add('idle');
+loadInfo();
+</script>
+</body>
+</html>
